@@ -1,14 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#15100c">
 <title>Grimoire house</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
-<h1>Grimoire house</h1><p class="mut">The test page. Ugly on purpose.</p>
-<section><h2>Checks</h2><ul id="checks"></ul><button id="sync">Sync now</button><p id="msg" role="status"></p></section>
-<section id="keybox"><h2>Key</h2><p>Paste the key that opens the grimoire repo. It stays on this phone.</p>
-<form id="keyform"><label for="key">GitHub key</label><input id="key" type="password" autocomplete="off" required><button>Save the key</button></form><button id="forget" hidden>Forget the key</button></section>
-<section><h2>Read</h2><label for="q">Find a page</label><input id="q" type="search" placeholder="Dandelion" autocomplete="off"><ul id="hits"></ul>
-<article id="page" hidden><h3 id="ptitle"></h3><p class="mut">Tap a paragraph to write beside it.</p><div id="body"></div></article></section>
-<form id="noteform" hidden><h2>Write in the margin</h2><p class="mut" id="where"></p><label for="header">Header, if you want one</label><input id="header"><label for="text">Your note</label><textarea id="text" rows="4" required></textarea><button>Save</button> <button type="button" id="cancel">Cancel</button></form>
-<section><h2>Your notes</h2><ul id="notes"></ul></section>
-<script src="app.js"></script></body></html>
+<main id="view" tabindex="-1"></main>
+<p id="toast" role="status"></p>
+<nav id="bar" aria-label="Rooms"><a href="#library">Library</a><a href="#find">Find</a><a href="#yours">Yours</a><a href="#phone">Phone</a></nav>
+<dialog id="pen" aria-labelledby="penhead"><form id="penform"><h2 id="penhead"></h2><p class="mut" id="where"></p>
+<label for="header" id="headlabel">Header, if you want one</label><input id="header" maxlength="90"><label for="text">Your words</label><textarea id="text" rows="7" required></textarea>
+<div class="row"><button class="go">Save</button><button type="button" id="cancel">Not now</button></div></form></dialog>
+<script src="md.js"></script><script src="store.js"></script><script src="app.js"></script></body></html>
