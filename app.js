@@ -28,7 +28,7 @@ const warned = p => WARNED.has(p.name) || /poisonous/i.test(p.desc);
 function linkTo(p, text) { const a = el('a', warned(p) ? 'poison' : '', ...[].concat(text ?? p.name)); a.href = url(p); return a; }
 
 const opts = {
-  link(target, text) { const p = B.by.get(fold(target.split('/').pop())), kids = MD.inline(text, opts); return p ? linkTo(p, kids) : el('span', 'nolink', ...kids); },
+  link(target, text) { const [name, spot] = target.split('#'), p = B.by.get(fold(name.split('/').pop())), kids = MD.inline(text, opts); if (p && spot?.startsWith('^')) { const a = linkTo(p, kids); a.href += '::' + spot.slice(1); return a; } return p ? linkTo(p, kids) : el('span', 'nolink', ...kids); },
   live: code => /"herb"/.test(code) ? String(B.full.length) : '',
   script(code) {
     if (/openTo/.test(code)) return fallsOpen();
@@ -89,8 +89,9 @@ function voteRow(p, after) {
 
 // ---- finding ----
 function problems() {
-  const h = B.path.get('Herbalism/Herbalism Home.md')?.md || '', a = h.indexOf("What's Going On?"); if (a < 0) return [];
-  const part = h.slice(a).split(/\n(?!>)/)[0].replace(/^> ?/gm, '');
+  // its own page now; it used to be a chapter of Herbalism Home
+  const h = B.by.get("what's going on")?.md || ''; if (!h) return [];
+  const part = h.split('\n').filter(l => l.startsWith('>')).join('\n').replace(/^> ?/gm, '');
   return part.split(/^> \[!tab\][+-]? /m).slice(1).map(t => { const [name, ...rest] = t.split('\n'); return { name: name.trim(), md: rest.map(l => l.replace(/^> ?/, '')).join('\n') }; });
 }
 const section = (md, h) => { const m = md.split(new RegExp('^## ' + h + '\\s*$', 'm'))[1]; return m ? m.split(/^## /m)[0] : ''; };
@@ -140,7 +141,7 @@ V.find = () => {
   let t; q.oninput = () => { clearTimeout(t); t = setTimeout(show, 120); }; show();
   return [el('h1', '', 'Find'), go('#going', 'What\'s going on?', 'Start from a problem'), go('#got', 'What have you got?', 'Start from the cupboard'), l, q, out];
 };
-V.going = () => { const ps = problems(); return [el('h1', '', 'What\'s going on?'), el('p', 'mut', 'Open the one that sounds like you. Read the red box on any page before you make anything.'), ...ps.map(p => { const d = el('details', 'c c-tab', el('summary', 'ct', p.name), ...MD.parse(p.md, opts)); d.name = 'going'; return d; })]; };
+V.going = () => { const ps = problems(); return [el('h1', '', 'What\'s going on?'), el('p', 'mut', 'Open the one that sounds like you. Read the red box on any page before you make anything.'), ...(ps.length ? [] : [el('p', '', 'The app can\'t find this list in the book. Tell Silas.')]), ...ps.map(p => { const d = el('details', 'c c-tab', el('summary', 'ct', p.name), ...MD.parse(p.md, opts)); d.name = 'going'; return d; })]; };
 V.got = () => {
   const have = V.got.have ||= new Set(), q = el('input'), sug = el('ul', 'hits'), chips = el('div', 'row'), out = el('div');
   q.type = 'search'; q.id = 'herb'; q.autocomplete = 'off'; q.placeholder = 'Ginger'; const l = el('label', '', 'Add an herb'); l.htmlFor = 'herb';
@@ -157,8 +158,8 @@ V.got = () => {
   };
   q.oninput = show; show(); return [el('h1', '', 'What have you got?'), l, q, sug, chips, out];
 };
-V.page = path => {
-  const p = B.path.get(path); if (!p) return [el('h1', '', 'That page isn\'t here'), el('p', '', 'It may have been renamed or culled.'), go('#find', 'Find it')];
+V.page = arg => {
+  const path = arg.split('::')[0], p = B.path.get(path); if (!p) return [el('h1', '', 'That page isn\'t here'), el('p', '', 'It may have been renamed or culled.'), go('#find', 'Find it')];
   let blocks = MD.blocks(p.md); const top = [], pend = waiting(p), art = el('article', p.type === 'index' ? 'book' : '');
   // remedies open on their red box, before anything you'd make
   const s = blocks.indexOf('## Safety'), first = blocks.findIndex(b => b.startsWith('## '));
@@ -196,7 +197,7 @@ V.yours = () => {
   const add = el('button', '', 'Start a page'); add.onclick = () => pen({ kind: 'page', page: '' });
   return [el('h1', '', 'Yours'), add, ...(own.length ? [el('h2', '', 'Your pages'), list(own, p => p.waiting ? 'Not in the vault yet' : '')] : []), el('h2', '', 'What you\'ve written here'),
     ...(nv ? [el('p', 'mut', nv + ' sorted plants not sent yet.')] : []),
-    mine.length ? el('ul', 'hits', ...mine.map(n => { const p = B.path.get(n.page), li = el('li', '', ...(n.kind === 'page' ? [n.title] : p ? [linkTo(p)] : [nameOf(n.page)]), el('p', 'hand', n.text), el('small', '', { phone: 'On this phone, not sent', sent: 'Sent. The vault gets it within the hour', vault: 'In the vault' }[n.state]));
+    mine.length ? el('ul', 'hits', ...mine.map(n => { const p = B.path.get(n.page), li = el('li', '', ...(n.kind === 'page' ? [n.title] : p ? [linkTo(p)] : [nameOf(n.page)]), el('p', 'hand', n.text), el('small', '', { phone: 'On this phone, not sent', sent: 'Sent. The vault picks it up in a few hours', vault: 'In the vault' }[n.state]));
       if (n.state === 'phone') { const b = el('button', '', 'Take it back'); b.onclick = async () => { if (await Store.takeBack(n)) { index(); render(true); } else toast('It\'s being sent right now.'); }; li.append(b); } return li; })) : el('p', 'mut', 'Nothing yet. Tap a paragraph on any page.')];
 };
 V.phone = async () => {
@@ -223,10 +224,13 @@ async function render(stay) {
   const room = '#' + ({ page: 'library', pile: 'library', going: 'find', got: 'find' }[v] || v);
   for (const a of $('bar').children) if (a.hash === room) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   scrollTo(0, y);
+  const [path, spot] = arg.split('::'), at = spot && [...view.querySelectorAll('[data-at]')].find(e => e.dataset.at === spot)?.parentElement;
+  if (at) { at.classList.add('found'); if (!stay && !spots[here]) { at.scrollIntoView({ block: 'center' }); y = scrollY; } }
+  arg = path;
   if (v === 'page' && !stay && B.path.has(arg)) { const t = await Store.get('trail') || []; await Store.put('trail', [arg, ...t.filter(x => x !== arg)].slice(0, 12)); await Store.put('place', { path: arg, y }); }
 }
 history.scrollRestoration = 'manual';
-let st; addEventListener('scroll', () => { if (here !== location.hash) return; spots[here] = scrollY; clearTimeout(st); st = setTimeout(() => { const [v, a] = parts(); if (v === 'page' && here === location.hash && B.path.has(a)) Store.put('place', { path: a, y: scrollY }); }, 400); }, { passive: true });
+let st; addEventListener('scroll', () => { if (here !== location.hash) return; spots[here] = scrollY; clearTimeout(st); st = setTimeout(() => { let [v, a] = parts(); a = a.split('::')[0]; if (v === 'page' && here === location.hash && B.path.has(a)) Store.put('place', { path: a, y: scrollY }); }, 400); }, { passive: true });
 addEventListener('hashchange', () => render());
 addEventListener('online', () => Store.sync());
 document.addEventListener('visibilitychange', () => Store.sync());

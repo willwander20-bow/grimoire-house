@@ -28,6 +28,7 @@ const MD = (() => {
     [/\*\*\*(?=\S)([^*]*[^*\s])\*\*((?:\*\*[^*]+\*\*|[^*])*)\*(?!\*)/, (m, o) => el('em', '', el('strong', '', ...inline(m[1], o)), ...inline(m[2], o))],
     [/\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/, (m, o) => el('strong', '', ...inline(m[1], o))],
     [/\*(?=[^\s*])((?:\*\*[^*]+\*\*|[^*])+?)(?<!\s)\*(?!\*)/, (m, o) => el('em', '', ...inline(m[1], o))],
+    [/ \^([a-zA-Z0-9-]+)(?=\n|$)/, m => { const e = el('span'); e.dataset.at = m[1]; return e; }], // the spot a link points to
     [/\n/, () => el('br')],
   ];
   function ext(url, kids) { const a = el('a', 'out', ...kids); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
@@ -98,6 +99,6 @@ const MD = (() => {
     return d;
   }
   // words only, for search and labels
-  const plain = s => s.replace(/%%[\s\S]*?%%/g, '').replace(/```[\s\S]*?```/g, '').replace(/`\$=[^`]*`/g, '').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, '$1').replace(/\[![\w-]+[^\]]*\][+-]?/g, '').replace(/<br>/g, ' ').replace(/&lt;/g, '<').replace(/^[>\s]*(#+ )?/gm, '').replace(/[*`|\\]/g, '').replace(/\s+/g, ' ').trim();
+  const plain = s => s.replace(/ \^[a-zA-Z0-9-]+$/gm, '').replace(/%%[\s\S]*?%%/g, '').replace(/```[\s\S]*?```/g, '').replace(/`\$=[^`]*`/g, '').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, '$1').replace(/\[![\w-]+[^\]]*\][+-]?/g, '').replace(/<br>/g, ' ').replace(/&lt;/g, '<').replace(/^[>\s]*(#+ )?/gm, '').replace(/[*`|\\]/g, '').replace(/\s+/g, ' ').trim();
   return { el, blocks, body, parse, inline, plain };
 })();
